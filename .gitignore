@@ -1,0 +1,36 @@
+# 模型权重（体积大，不入库）
+models/*.pt
+models/*.onnx
+models/*.engine
+
+# 前端
+web-ui/node_modules/
+web-ui/dist/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# 运行产物
+*.pkl
+cookies.pkl
+logs/*.log
+logs/*.txt
+logs/mobile/
+logs/**/*.png
+logs/**/*.mp4
+logs/**/*.xml
+.DS_Store
+.idea/
+.vscode/
+
+# 本机工具与运行时缓存（adb 二进制、校时缓存不入库）
+tools/platform-tools/
+tools/*.zip
+logs/ntp_cache.json
+
+# 本机配置（含手机序列号、本机 adb 路径、通知密钥）；仓库只保留 demo_config.json 模板
+config/config.json
