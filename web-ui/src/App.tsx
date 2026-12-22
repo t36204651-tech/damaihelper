@@ -5,20 +5,23 @@ import {
   RocketOutlined,
   SettingOutlined,
   ExperimentOutlined,
+  ControlOutlined,
   SafetyCertificateOutlined,
 } from '@ant-design/icons'
 import DashboardPage from './pages/DashboardPage'
 import ConfigPage from './pages/ConfigPage'
+import CustomPage from './pages/CustomPage'
 import TaskPage from './pages/TaskPage'
 import AiPage from './pages/AiPage'
 import { getHealth } from './api'
 
-type PageKey = 'dashboard' | 'config' | 'task' | 'ai'
+type PageKey = 'dashboard' | 'config' | 'custom' | 'task' | 'ai'
 
 const NAV: { key: PageKey; label: string; desc: string; icon: ReactNode }[] = [
   { key: 'dashboard', label: '首页', desc: '看进度、看状态', icon: <AppstoreOutlined /> },
   { key: 'task', label: '开始抢票', desc: '一键开抢', icon: <RocketOutlined /> },
   { key: 'config', label: '设置', desc: '演出 / 手机 / 时间', icon: <SettingOutlined /> },
+  { key: 'custom', label: '自定义', desc: '调手速、慢慢试', icon: <ControlOutlined /> },
   { key: 'ai', label: '识别增强', desc: '可选，不影响抢票', icon: <ExperimentOutlined /> },
 ]
 
@@ -26,6 +29,7 @@ const TITLES: Record<PageKey, { title: string; sub: string }> = {
   dashboard: { title: '首页', sub: '三步就能开抢，先看看现在准备到哪一步' },
   task: { title: '开始抢票', sub: '到点自动点进支付页，付款永远由你自己完成' },
   config: { title: '设置', sub: '只填必填项也能跑，其余保持默认即可' },
+  custom: { title: '自定义', sub: '抢票节奏这类需要反复试的参数都放这里' },
   ai: { title: '识别增强', sub: '可选能力：装了能让脚本更会认按钮，不装也能抢票' },
 }
 
@@ -41,7 +45,7 @@ function useClock() {
 export default function App() {
   const [page, setPage] = useState<PageKey>(() => {
     const hash = window.location.hash.replace('#', '')
-    return (['dashboard', 'config', 'task', 'ai'] as PageKey[]).includes(hash as PageKey)
+    return (['dashboard', 'config', 'custom', 'task', 'ai'] as PageKey[]).includes(hash as PageKey)
       ? (hash as PageKey)
       : 'dashboard'
   })
@@ -60,7 +64,7 @@ export default function App() {
   useEffect(() => {
     const onHash = () => {
       const hash = window.location.hash.replace('#', '')
-      if ((['dashboard', 'config', 'task', 'ai'] as PageKey[]).includes(hash as PageKey)) {
+      if ((['dashboard', 'config', 'custom', 'task', 'ai'] as PageKey[]).includes(hash as PageKey)) {
         setPage(hash as PageKey)
       }
     }
@@ -96,6 +100,8 @@ export default function App() {
     switch (page) {
       case 'config':
         return <ConfigPage />
+      case 'custom':
+        return <CustomPage />
       case 'task':
         return <TaskPage />
       case 'ai':
