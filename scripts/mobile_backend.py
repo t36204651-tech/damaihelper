@@ -163,6 +163,8 @@ def _friendly(exc: Exception) -> str:
         text += "。打开「设置 → ③ 用哪台手机」，把「adb 程序位置」填成完整路径（如 D:/platform-tools/adb.exe）"
     elif "未连接到设备" in text:
         text += "。请确认 USB 已连接、手机已开启开发者选项与 USB 调试，并在手机上点「允许」。"
+    elif "not found" in text or "offline" in text:
+        text += "。这台设备没连上（拔线 / 掉线 / 序列号对不上）：重新插线并解锁手机后，在「设置 → ③ 用哪台手机」点「检测设备」重选。"
     return text
 
 

@@ -509,6 +509,19 @@ class TaskRunner:
                     "可以等一下再点开始重试。",
                 )
                 return
+            if code == 5:
+                self.store.set_meta(stage="订单页有提示，已停手")
+                self._finish_error(
+                    RuntimeError("提交后停在订单页没进支付：页面有提示（详见日志），已停止重复提交以免触发风控")
+                )
+                self._notify_mobile(
+                    params,
+                    False,
+                    "订单页有提示，需要你看一眼",
+                    f"脚本提交后没能进入支付页，已停手（高频点击容易触发滑块验证）。\n设备：{device}\n"
+                    "请看手机屏幕上的提示处理，必要时手动点「立即提交」。",
+                )
+                return
             if code == 4:
                 self.store.set_meta(stage="手机断开了")
                 self._finish_error(

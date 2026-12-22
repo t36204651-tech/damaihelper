@@ -29,12 +29,18 @@ API_URL = "https://mtop.damai.cn/h5/mtop.alibaba.damai.detail.getdetail/1.0/"
 API_NAME = "mtop.alibaba.damai.detail.getdetail"
 APP_KEY = "12574478"
 TIMEOUT = 8
-HINT = "链接解析依赖大麦 H5 接口，可能因签名或版本变化失效，建议改用『扫描手机页面』"
+HINT = (
+    "链接解析只是顺手取候选：大麦接口常因限流、登录态或分享渠道限制而失败，"
+    "这并不影响抢票——在手机大麦里正常打开这个演出、停在详情页，点「从手机当前页面获取」就能读到票档/日期；"
+    "实在读不到也可以直接开始抢票（按你预先选好的票档点）。"
+)
 USER_AGENT = (
     "Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) "
     "AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148"
 )
 ITEM_ID_RE = re.compile(r"(?:itemId|item_id|id)=(\d+)", re.I)
+# 分享渠道（QQ/微信/App 分享）偶尔会被限制购票，表现为「该渠道不允许购票」这类返回
+CHANNEL_WORDS = ("渠道", "不允许", "无权", "受限", "禁止", "风控")
 
 
 def extract_item_id(url: str) -> str:
@@ -43,6 +49,38 @@ def extract_item_id(url: str) -> str:
         return ""
     match = ITEM_ID_RE.search(str(url))
     return match.group(1) if match else ""
+
+
+def canonical_url(url: str) -> str:
+    """把 m.damai.cn 的分享链接换成官方详情页地址（分享参数全部丢掉）。"""
+    item_id = extract_item_id(url)
+    return f"https://detail.damai.cn/item.htm?id={item_id}" if item_id else ""
+
+
+def _channel_blocked(*texts: Any) -> bool:
+    blob = " ".join(str(t) for t in texts if t)
+    return any(word in blob for word in CHANNEL_WORDS)
+
+
+def _blocked_payload(item_id: str, reason: str = "") -> Dict[str, Any]:
+    """渠道受限时的返回：说清楚原因 + 三条继续下去的路，别让用户卡在这。"""
+    canon = f"https://detail.damai.cn/item.htm?id={item_id}"
+    return {
+        "ok": False,
+        "blocked": True,
+        "channel_blocked": True,
+        "item_id": item_id,
+        "canonical_url": canon,
+        "error": "这个链接来自分享渠道（QQ / 微信 / App 分享），大麦限制该渠道直接购票，所以读不到票档和日期",
+        "hint": (
+            "不影响抢票，任选一种继续：\n"
+            "1) 在手机大麦里搜这个演出，正常打开详情页；\n"
+            "2) 手机停在详情页后点「从手机当前页面获取」，票档/日期直接从 App 里读；\n"
+            f"3) 想在浏览器核对，把地址换成 {canon} 再打开。\n"
+            "链接只用来生成候选，真正抢票是点手机页面——扫描失败也可以直接开始抢票。"
+        ),
+        "warnings": [str(reason)[:120]] if reason else [],
+    }
 
 
 def parse_link_options(url: str) -> Dict[str, Any]:
@@ -69,6 +107,8 @@ def parse_link_options(url: str) -> Dict[str, Any]:
 
     ret_text = " ".join(str(x) for x in ((payload or {}).get("ret") or []))
     if "SUCCESS" not in ret_text.upper():
+        if _channel_blocked(ret_text):
+            return _blocked_payload(item_id, ret_text)
         return {"ok": False, "error": last_error or "大麦接口未返回成功状态", "hint": HINT}
 
     try:
@@ -76,6 +116,8 @@ def parse_link_options(url: str) -> Dict[str, Any]:
     except Exception as exc:  # noqa: BLE001 - 结构变化时给可读提示
         return {"ok": False, "error": f"解析接口数据失败：{exc}", "hint": HINT}
     if not data["sessions"] and not data["tiers"]:
+        if _channel_blocked(data.get("error_msg")):
+            return _blocked_payload(item_id, data.get("error_msg") or "")
         detail = data.get("error_msg") or "接口没有返回场次/票档（演出可能未开售或已下架）"
         return {"ok": False, "error": detail, "hint": HINT}
     return {"ok": True, **data}

@@ -304,6 +304,10 @@ class Grabber:
         self.sale_at = None
         self.order_tier_done = False
         self.submitted = False
+        self._submit_tries = 0        # 订单页点了多少次「提交」还没离开
+        self.t_sale = None            # 实际出手时刻，用来算各阶段耗时
+        self.halt_reason = None       # 需要人工介入的原因（非验证码类）
+        self.last_dialog = ""         # 最近一次读到的弹窗/提示文案
         self.noted_no_submit = False
         self.last_activity = None
         self.learned = {}
@@ -445,6 +449,7 @@ class Grabber:
             0: "已到支付页，等你付款",
             1: "轮询耗尽，未成功",
             2: "遇到验证码，需人工处理",
+            5: "停在订单页没进支付（页面有提示，见日志），已停手避免触发风控",
             130: "手动中断",
         }.get(code, f"退出码 {code}")
         self.log("=" * 46)
@@ -630,6 +635,27 @@ class Grabber:
                 self.shot(f"phase{phase}")
 
     # ---------------- 状态判断 ----------------
+    def dialog_hint(self):
+        """读当前页面上弹窗/提示里的文字，用来说明「为什么提交不成功」。
+
+        真机实测：点「立即提交」后若条件没满足，页面会弹一个确认框或提示条，
+        之前只记「关闭弹窗」不记内容，事后完全不知道为什么没进去。
+        """
+        bad_words = ("请选择", "请添加", "已售罄", "库存", "限购", "超出", "失败", "繁忙", "人数", "不足", "不支持")
+        texts = []
+        for node in self.ui.nodes:
+            text = (node.text or "").strip()
+            if not text:
+                continue
+            rid = (node.rid or "").lower()
+            if any(k in rid for k in ("dialog", "toast", "tip")) or any(w in text for w in bad_words):
+                texts.append(text)
+        out = []
+        for text in texts:
+            if text not in out:
+                out.append(text)
+        return " / ".join(out[:3])
+
     def dismiss_dialog(self):
         """详情页会弹「温馨提示」等弹窗，不关掉碰不到购买按钮。"""
         label, node = self.ui.locate(
@@ -640,8 +666,13 @@ class Grabber:
         if self.dry:
             self.log(f"[dry] 检测到弹窗，需点击「{label}」")
             return True
+        hint = self.dialog_hint()
         self.tap_node(node)
-        self.log(f"关闭弹窗「{label}」")
+        if hint:
+            self.last_dialog = hint
+            self.log(f"关闭弹窗「{label}」· 内容：{hint}")
+        else:
+            self.log(f"关闭弹窗「{label}」")
         time.sleep(0.3)
         return True
 
@@ -1154,10 +1185,30 @@ class Grabber:
                 self.log("已到订单确认页。auto_submit=off，不自动提交，请你人工确认")
                 self.beep()
             return False
+
+        # 真机实测教训：连续猛点「立即提交」是触发滑块风控最直接的原因。
+        # 所以最多连点 2 次，还没离开订单页就停手，把页面提示原样告诉用户。
+        if self._submit_tries >= 2:
+            self.halt_reason = f"连续提交 {self._submit_tries} 次仍未进入支付页" + (
+                f"，页面提示：{self.last_dialog}" if self.last_dialog else ""
+            )
+            return False
+
         if self.hit(None, self.cfg.get("submit_texts"), "submit"):
-            self.log("★ 已提交订单，等待支付页")
-            self.submitted = True
-            self.pause(0.6)
+            self._submit_tries += 1
+            self.pause(0.5)
+            # 用 dumpsys 快速判断是否真的离开订单页（dump 整个界面要 6s，太慢）
+            for _ in range(6):
+                if self.activity() != "order":
+                    self.log("★ 已提交订单，已离开订单页")
+                    self.submitted = True
+                    return True
+                self.pause(0.2)
+            hint = self.dialog_hint()
+            if hint:
+                self.last_dialog = hint
+                self.log(f"[订单] 提交后页面提示：{hint}")
+            self.log(f"提交后仍停在订单页（第 {self._submit_tries} 次），先看清提示再决定")
             return True
         return False
 
@@ -1565,6 +1616,7 @@ class Grabber:
                 self.log("已收到停止指令，退出等待")
                 return 130
             self.log(f"★ 开售时刻到，出手（提前 {int(self.cfg.get('lead_ms', 250))}ms）")
+            self.t_sale = time.time()
             self.meta(stage="开售出手", remaining=0, next_in=0)
             if not self.buy_point:
                 try:
@@ -1603,7 +1655,9 @@ class Grabber:
                 self.last_activity = act
                 name = {"detail": "演出详情页", "sku": "选场次/票档页", "order": "订单确认页",
                         "pay": "支付页", "login": "登录页"}.get(act, act)
-                self.log(f"【当前页面】{name}")
+                # 记一下相对开售时刻的时间，事后能算出每一段花了几秒
+                since = f"（开售后 +{time.time() - self.t_sale:.1f}s）" if self.t_sale else ""
+                self.log(f"【当前页面】{name}{since}")
                 self.meta(stage="抢票中", page=name)
             try:
                 self.ui.refresh()
@@ -1655,6 +1709,12 @@ class Grabber:
             if kind == "limit":
                 self.beep()
                 return 3
+
+            if self.halt_reason:
+                self.log(f"⚠ {self.halt_reason}")
+                self.log("已停手：继续点只会加重风控，请在手机上看清提示后手动处理")
+                self.beep()
+                return 5
 
             if self.step():
                 self.pause(interval)

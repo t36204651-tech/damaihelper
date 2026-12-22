@@ -133,8 +133,9 @@ export async function scanOptions(includeAttendees = false) {
   return data
 }
 
-export async function parseLinkOptions(url: string) {
-  const { data } = await api.post('/options/link', { url })
+export async function parseLinkOptions(url: string, fallbackScan = true) {
+  // fallbackScan：链接读不到（分享渠道限制 / 接口限流）时，自动改从手机当前页面读
+  const { data } = await api.post('/options/link', { url, fallback_scan: fallbackScan })
   return data
 }
 

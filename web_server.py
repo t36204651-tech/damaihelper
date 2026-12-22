@@ -597,6 +597,21 @@ class DashboardHTTPRequestHandler(SimpleHTTPRequestHandler):
             except Exception as exc:  # noqa: BLE001
                 self._json_response(500, {"ok": False, "error": str(exc)})
                 return
+            # 链接读不到（渠道限制 / 接口限流）时，可以自动改从手机当前页面读
+            if isinstance(result, dict) and not result.get("ok") and bool(body.get("fallback_scan")):
+                try:
+                    mobile_cfg = (load_config() or {}).get("mobile") or {}
+                    scanned = mobile_options.scan_options(mobile_cfg, include_attendees=False)
+                except Exception as exc:  # noqa: BLE001
+                    scanned = {"ok": False, "error": str(exc)}
+                if scanned.get("ok"):
+                    scanned["note"] = "链接读不到，已自动改为从手机当前页面读取"
+                    scanned["link_error"] = result.get("error")
+                    scanned["url"] = url
+                    self._json_response(200, scanned)
+                    return
+                extra = str(scanned.get("error") or (scanned.get("warnings") or [""])[-1] or "")
+                result["hint"] = (str(result.get("hint") or "") + "\n自动改用手机页面也失败：" + extra).strip()
             if isinstance(result, dict):
                 result["url"] = url
             self._json_response(200 if result.get("ok") else 400, result)

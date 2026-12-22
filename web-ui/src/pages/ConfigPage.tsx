@@ -600,12 +600,22 @@ export default function ConfigPage() {
                           type="warning"
                           showIcon
                           message={options.error}
-                          description={options.hint}
+                          description={
+                            <div style={{ whiteSpace: 'pre-line' }}>
+                              {options.hint}
+                              {options.canonical_url ? (
+                                <div style={{ marginTop: 4 }}>
+                                  官方详情页：<a href={options.canonical_url} target="_blank" rel="noreferrer">{options.canonical_url}</a>
+                                </div>
+                              ) : null}
+                            </div>
+                          }
                           style={{ marginBottom: 8 }}
                         />
                       )}
                       {options.ok && (
                         <>
+                          {options.note && <p className="hint">{options.note}</p>}
                           <p className="hint">点一下候选就会按顺序加进上面的优先级</p>
                           <Space wrap style={{ marginBottom: 6 }}>
                             {(options.sessions || []).map((s: any) => {
