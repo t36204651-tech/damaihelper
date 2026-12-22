@@ -123,6 +123,10 @@ DEFAULT_GRAB: Dict[str, Any] = {
     "busy_texts": ["当前人数过多", "系统繁忙", "请稍后再试", "排队中", "抢购人数过多"],
     "max_attempts": 600,
     "attempt_interval": 0.15,
+    # 抢票节奏（都能在「设置 → ⑥ 高级设置」里改）
+    "submit_max_tries": 2,        # 订单页最多点几次「立即提交」，太多会触发滑块
+    "submit_verify_seconds": 1.2, # 提交后等多久确认是否真的离开订单页
+    "monitor_interval": 0.4,      # 盯回流票的刷新间隔（秒）
     "click_jitter": 3,
     "record_seconds": 180,
 }

@@ -231,7 +231,7 @@ export default function TaskPage() {
       const res = await startTicket({
         dry_run: dry,
         backend: 'mobile',
-        mobile: monitor ? { monitor: true, monitor_interval: 0.4 } : { monitor: false },
+        mobile: monitor ? { monitor: true } : { monitor: false },
       })
       message.success(
         dry ? '开始演练：全程只看不点' : monitor ? '开始盯回流票：售罄一变可买立刻抢' : `开始抢票 ${res.task_id || ''}`,

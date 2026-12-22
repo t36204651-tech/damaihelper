@@ -1187,8 +1187,9 @@ class Grabber:
             return False
 
         # 真机实测教训：连续猛点「立即提交」是触发滑块风控最直接的原因。
-        # 所以最多连点 2 次，还没离开订单页就停手，把页面提示原样告诉用户。
-        if self._submit_tries >= 2:
+        # 次数和确认时长都可配置（设置 → 高级设置），默认最多 2 次。
+        max_tries = max(1, int(self.cfg.get("submit_max_tries", 2) or 2))
+        if self._submit_tries >= max_tries:
             self.halt_reason = f"连续提交 {self._submit_tries} 次仍未进入支付页" + (
                 f"，页面提示：{self.last_dialog}" if self.last_dialog else ""
             )
@@ -1197,13 +1198,15 @@ class Grabber:
         if self.hit(None, self.cfg.get("submit_texts"), "submit"):
             self._submit_tries += 1
             self.pause(0.5)
-            # 用 dumpsys 快速判断是否真的离开订单页（dump 整个界面要 6s，太慢）
-            for _ in range(6):
+            # 用 dumpsys 快速判断是否真的离开订单页（dump 整个界面要 2~6s，太慢）
+            verify = max(0.2, float(self.cfg.get("submit_verify_seconds", 1.2) or 1.2))
+            deadline = time.time() + verify
+            while time.time() < deadline:
                 if self.activity() != "order":
                     self.log("★ 已提交订单，已离开订单页")
                     self.submitted = True
                     return True
-                self.pause(0.2)
+                self.pause(0.15)
             hint = self.dialog_hint()
             if hint:
                 self.last_dialog = hint

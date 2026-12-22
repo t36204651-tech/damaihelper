@@ -111,6 +111,12 @@ python -m scripts.mobile.grab --at 20:00:00 # 指定开售时刻
 | `mobile.tier_priority` | 票档优先级：`688` 或 `第3档`（按屏幕顺序） |
 | `mobile.attendee_priority` | 观演人优先级（按姓名匹配） |
 | `mobile.auto_submit` | 是否自动提交订单（到支付页必停，不会付款） |
+| `mobile.max_attempts` | 抢票轮询最多尝试多少次（默认 600） |
+| `mobile.attempt_interval` | 每轮之间额外等待秒数（默认 0.15；单轮耗时主要花在抓界面上） |
+| `mobile.submit_max_tries` | 订单页最多点几次「立即提交」，超了就停手（默认 2；连点太多易触发滑块） |
+| `mobile.submit_verify_seconds` | 提交后等多久确认是否真的进了支付页（默认 1.2） |
+| `mobile.monitor_interval` | 盯回流票时看按钮的间隔秒数（默认 0.4） |
+| `mobile.preheat_seconds` | 开售前多少秒预热、记住购买按钮坐标（默认 30） |
 | `mobile.lead_ms` | 提前量（毫秒），默认 250 |
 | `mobile.preheat_seconds` | 开售前预热秒数，用来记住主按钮坐标 |
 | `mobile.vision.enabled` | 是否启用截图识别（缺 Pillow/numpy 会自动降级为界面树识别） |

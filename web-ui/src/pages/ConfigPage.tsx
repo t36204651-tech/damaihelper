@@ -98,6 +98,10 @@ function flattenForForm(cfg: any) {
     auto_submit: mob.auto_submit !== false,
     max_attempts: mob.max_attempts ?? 600,
     attempt_interval: mob.attempt_interval ?? 0.15,
+    submit_max_tries: mob.submit_max_tries ?? 2,
+    submit_verify_seconds: mob.submit_verify_seconds ?? 1.2,
+    monitor_interval: mob.monitor_interval ?? 0.4,
+    preheat_seconds: mob.preheat_seconds ?? 30,
     vision_enabled: mob.vision?.enabled !== false,
     session_priority: mob.session_priority || [],
     tier_priority: mob.tier_priority || [],
@@ -194,6 +198,10 @@ function buildConfigFromForm(values: any, prev: any) {
     auto_submit: values.auto_submit,
     max_attempts: values.max_attempts,
     attempt_interval: values.attempt_interval,
+    submit_max_tries: values.submit_max_tries,
+    submit_verify_seconds: values.submit_verify_seconds,
+    monitor_interval: values.monitor_interval,
+    preheat_seconds: values.preheat_seconds,
     vision: { ...((base.mobile || {}).vision || {}), enabled: values.vision_enabled },
     session_priority: values.session_priority || [],
     tier_priority: values.tier_priority || [],
@@ -877,6 +885,42 @@ export default function ConfigPage() {
                     <Col xs={24} md={8}>
                       <Form.Item name="attempt_interval" label="每次尝试间隔（秒）">
                         <InputNumber min={0.05} max={2} step={0.05} style={{ width: '100%' }} />
+                      </Form.Item>
+                    </Col>
+                    <Col xs={24} md={8}>
+                      <Form.Item
+                        name="submit_max_tries"
+                        label="提交最多重试次数"
+                        tooltip="订单页点「立即提交」几轮还没进支付页就停手；调大能多试几次，但连点太多容易触发滑块验证"
+                      >
+                        <InputNumber min={1} max={8} style={{ width: '100%' }} />
+                      </Form.Item>
+                    </Col>
+                    <Col xs={24} md={8}>
+                      <Form.Item
+                        name="submit_verify_seconds"
+                        label="提交后确认时长（秒）"
+                        tooltip="点完提交后等多久确认是否真的进了支付页；网络慢可以调大"
+                      >
+                        <InputNumber min={0.3} max={10} step={0.1} style={{ width: '100%' }} />
+                      </Form.Item>
+                    </Col>
+                    <Col xs={24} md={8}>
+                      <Form.Item
+                        name="monitor_interval"
+                        label="盯回流票刷新间隔（秒）"
+                        tooltip="盯「售罄变可买」时多久看一次按钮；0.4 秒左右比较稳，太小会浪费性能"
+                      >
+                        <InputNumber min={0.2} max={3} step={0.1} style={{ width: '100%' }} />
+                      </Form.Item>
+                    </Col>
+                    <Col xs={24} md={8}>
+                      <Form.Item
+                        name="preheat_seconds"
+                        label="开售前预热（秒）"
+                        tooltip="开售前多少秒抓一次界面、记住购买按钮位置；调大更稳，调小更省"
+                      >
+                        <InputNumber min={5} max={180} step={5} style={{ width: '100%' }} />
                       </Form.Item>
                     </Col>
                     <Col xs={24} md={8}>
