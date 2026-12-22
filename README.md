@@ -180,6 +180,8 @@ python -m scripts.mobile.grab --at 20:00:00 # 指定开售时刻
 - 功能设计参考了 [mikumifa/biliTickerBuy](https://github.com/mikumifa/biliTickerBuy) 的工程化做法
 - 感谢所有提建议、报问题的人
 
+**联系方式**：作者 疯狂赛车手（Gitee [@henryyyu](https://gitee.com/henryyyu)）· 邮箱 3239967044@qq.com
+
 ## 📄 License
 
 [AGPL-3.0](LICENSE)

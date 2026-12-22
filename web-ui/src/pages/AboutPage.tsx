@@ -40,6 +40,9 @@ export default function AboutPage() {
           </Descriptions.Item>
           <Descriptions.Item label="怎么找到我">
             <Space wrap>
+              <a href="mailto:3239967044@qq.com">
+                <MailOutlined /> 3239967044@qq.com
+              </a>
               <a href={GITEE} target="_blank" rel="noreferrer">
                 <LinkOutlined /> Gitee 主页
               </a>
